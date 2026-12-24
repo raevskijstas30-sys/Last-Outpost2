@@ -14,17 +14,35 @@ jobs:
       image: barichello/godot-ci:4.3
 
     steps:
-      - name: Download project
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract game
+      - name: Prepare project
         run: |
           unzip -o Last_Outpost_GitHub_Package.zip -d .
-          mkdir -p Last_Outpost_Android/build
+          mkdir -p ~/.config
+          mkdir -p ~/.local/share/godot/export_templates
+          mv /root/.config/godot ~/.config/godot
+          mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable
+          echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> ~/.config/godot/editor_settings-4.3.tres
+
+      - name: Prepare Android signing
+        run: |
+          mkdir -p /root/.android
+          keytool -genkeypair -v \
+            -keystore /root/.android/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Build APK
         run: |
-          godot --headless --path Last_Outpost_Android --export-debug "Android" Last_Outpost_Android/build/LastOutpost.apk
+          cd Last_Outpost_Android
+          mkdir -p build
+          sed -i '/^\[preset\.0\.options\]/a keystore/debug="/root/.android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"' export_presets.cfg
+          godot --headless --verbose --export-debug "Android" build/LastOutpost.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

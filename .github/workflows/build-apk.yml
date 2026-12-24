@@ -1,0 +1,33 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Last_Outpost_GitHub_Package.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract game
+        run: |
+          unzip -o Last_Outpost_GitHub_Package.zip -d .
+          mkdir -p Last_Outpost_Android/build
+
+      - name: Build APK
+        run: |
+          godot --headless --path Last_Outpost_Android --export-debug "Android" Last_Outpost_Android/build/LastOutpost.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Last-Outpost-APK
+          path: Last_Outpost_Android/build/LastOutpost.apk
